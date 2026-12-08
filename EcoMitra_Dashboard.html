@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoMitra | Smart Recycling Rewards</title>
+<style>
+:root{--bg:#07140f;--panel:#10251b;--panel2:#173426;--green:#39d98a;--mint:#a5f3cf;--text:#effff5;--muted:#a7c4b4;--red:#ff7777;--line:#28513d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#173d2b 0,#07140f 45%);color:var(--text);font:15px system-ui,Segoe UI,Arial,sans-serif}
+header{padding:24px max(18px,calc((100% - 1180px)/2));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+.brand{font-size:25px;font-weight:800;letter-spacing:.5px}.brand span{color:var(--green)}.sub{color:var(--muted);font-size:13px}
+main{max-width:1180px;margin:24px auto;padding:0 18px 40px}.top{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+.panel,.stat{background:linear-gradient(145deg,var(--panel),#0b1c14);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 32px #0003}
+h2{font-size:18px;margin:0 0 16px}h3{font-size:14px;color:var(--muted);font-weight:600;margin:0 0 8px}
+button,select,input{font:inherit;border-radius:10px;border:1px solid var(--line);padding:11px 13px;background:#091a12;color:var(--text)}
+button{cursor:pointer;font-weight:700}button:disabled{opacity:.4;cursor:not-allowed}.primary{background:var(--green);color:#062013;border:0}.danger{background:#542626;border-color:#8c4545}.secondary{background:var(--panel2)}
+.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.status{display:inline-flex;gap:8px;align-items:center;padding:7px 11px;border-radius:30px;background:#203d2d;color:var(--mint);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#f2bd55}.dot.ok{background:var(--green)}
+.field{display:grid;gap:7px;margin:12px 0}.field label{font-size:13px;color:var(--muted)}
+input,select{width:100%}.weight{font-size:42px;font-weight:800;color:var(--green);letter-spacing:-1px}.weight small{font-size:16px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}.stat strong{display:block;font-size:27px;color:var(--green);margin-top:5px}.stat span{font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.note{font-size:12px;line-height:1.5;color:var(--muted)}.decision{display:flex;gap:10px;margin-top:15px}.decision button{flex:1;padding:14px}
+.good{color:var(--green)}.bad{color:var(--red)}.hidden{display:none}
+@media(max-width:760px){.top,.grid2{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.weight{font-size:34px}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="brand">♻ Eco<span>Mitra</span></div><div class="sub">Smart Plastic Collection & Rewards</div></div>
+  <div class="controls"><span id="connection" class="status"><i class="dot"></i> Arduino not connected</span><button id="connect" class="primary">Connect Arduino</button></div>
+</header>
+<main>
+  <section class="top">
+    <div class="panel">
+      <h2>♻ Recycling station</h2>
+      <div class="sub">Live machine status</div>
+      <p id="machineStatus" class="status"><i class="dot"></i> Waiting for Arduino</p>
+      <div class="weight" id="liveWeight">— <small>grams</small></div>
+      <div class="field"><label for="participant">Participant name / ID</label><input id="participant" placeholder="Enter participant name or ID"></div>
+      <div class="field"><label for="grade">Plastic grade (select after weighing)</label>
+        <select id="grade">
+          <option value="">Choose plastic grade</option>
+          <option value="1 - PET">1 - PET</option><option value="2 - HDPE">2 - HDPE</option>
+          <option value="3 - PVC">3 - PVC</option><option value="4 - LDPE">4 - LDPE</option>
+          <option value="5 - PP">5 - PP</option><option value="6 - PS">6 - PS</option>
+          <option value="7 - OTHER">7 - OTHER</option>
+        </select>
+      </div>
+      <div class="note">The IR sensor detects an item; it does not identify the plastic polymer. The participant must select the grade. Only configured accepted grades can be accepted.</div>
+      <div class="decision">
+        <button id="accept" class="primary" disabled>✓ Accept & award points</button>
+        <button id="reject" class="danger" disabled>✕ Reject</button>
+      </div>
+      <p id="decisionHint" class="note">Connect Arduino and place plastic on the weighing platform.</p>
+    </div>
+    <div class="panel">
+      <h2>🏆 Reward rules</h2>
+      <table><thead><tr><th>Weight band</th><th>Points</th></tr></thead>
+      <tbody><tr><td>Below 100 g</td><td>0</td></tr><tr><td>100–499 g</td><td>10</td></tr><tr><td>500–999 g</td><td>50</td></tr><tr><td>1,000 g and above</td><td>1,000</td></tr></tbody></table>
+      <p class="note">Points are awarded only for accepted plastic. These are milestone tiers, not a per-gram rate. Admin can edit the rules in the source code.</p>
+      <h2 style="margin-top:22px">Accepted grades</h2>
+      <p class="good">PET · HDPE · LDPE · PP</p>
+      <h2>Rejected grades</h2>
+      <p class="bad">PVC · PS · OTHER</p>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><span>Total accepted plastic</span><strong id="totalWeight">0.000 kg</strong></div>
+    <div class="stat"><span>Total reward points</span><strong id="totalPoints">0</strong></div>
+    <div class="stat"><span>Accepted transactions</span><strong id="acceptedCount">0</strong></div>
+    <div class="stat"><span>Rejected transactions</span><strong id="rejectedCount">0</strong></div>
+  </section>
+
+  <section class="grid2">
+    <div class="panel">
+      <h2>📊 Recent transactions</h2>
+      <div style="overflow:auto"><table><thead><tr><th>Time</th><th>Participant</th><th>Grade</th><th>Weight</th><th>Result</th><th>Points</th></tr></thead><tbody id="transactions"><tr><td colspan="6" class="sub">No transactions yet</td></tr></tbody></table></div>
+      <div class="controls" style="margin-top:14px"><button id="export" class="secondary">Export CSV</button><button id="clear" class="secondary">Clear local records</button></div>
+    </div>
+    <div class="panel">
+      <h2>🥇 Participant leaderboard</h2>
+      <div style="overflow:auto"><table><thead><tr><th>Rank</th><th>Participant</th><th>Points</th><th>Accepted kg</th></tr></thead><tbody id="leaderboard"><tr><td colspan="4" class="sub">No participants yet</td></tr></tbody></table></div>
+      <p class="note">This first version stores records in this browser on this computer. For a school-wide leaderboard visible on multiple devices, connect a cloud database in the next deployment stage.</p>
+    </div>
+  </section>
+</main>
+<script>
+const ACCEPTED = new Set(["1 - PET","2 - HDPE","4 - LDPE","5 - PP"]);
+const STORAGE_KEY = "ecomitra_transactions_v1";
+let port=null, reader=null, writer=null, pendingWeight=null, isConnected=false, readLoopRunning=false;
+let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+const $ = id => document.getElementById(id);
+function setStatus(text, ok=false) {
+  $("connection").innerHTML = `<i class="dot ${ok?"ok":""}"></i> ${text}`;
+  $("machineStatus").innerHTML = `<i class="dot ${ok?"ok":""}"></i> ${text}`;
+}
+function pointsFor(weight) {
+  if (weight >= 1000) return 1000;
+  if (weight >= 500) return 50;
+  if (weight >= 100) return 10;
+  return 0;
+}
+function updateButtons() {
+  const grade=$("grade").value;
+  const hasObject = pendingWeight !== null;
+  const valid = hasObject && grade && $("participant").value.trim();
+  $("accept").disabled = !(valid && ACCEPTED.has(grade));
+  $("reject").disabled = !(valid && !ACCEPTED.has(grade));
+  if (!hasObject) $("decisionHint").textContent="Waiting for an object to be weighed.";
+  else if (!grade) $("decisionHint").textContent="Select the plastic grade.";
+  else if (!$("participant").value.trim()) $("decisionHint").textContent="Enter participant name or ID.";
+  else if (ACCEPTED.has(grade)) $("decisionHint").textContent=`${grade} is configured for acceptance. Estimated reward: ${pointsFor(pendingWeight)} points.`;
+  else $("decisionHint").textContent=`${grade} is configured for rejection. No points will be awarded.`;
+}
+$("grade").addEventListener("change",updateButtons);
+$("participant").addEventListener("input",updateButtons);
+
+async function connectArduino() {
+  if (!("serial" in navigator)) {
+    alert("Web Serial is not available. Use a recent desktop version of Chrome or Edge over HTTPS or localhost.");
+    return;
+  }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({baudRate:9600});
+    const decoder = new TextDecoderStream();
+    port.readable.pipeTo(decoder.writable);
+    reader = decoder.readable.getReader();
+    const encoder = new TextEncoderStream();
+    encoder.readable.pipeTo(port.writable);
+    writer = encoder.writable.getWriter();
+    isConnected=true;
+    setStatus("Arduino connected",true);
+    $("connect").textContent="Connected";
+    $("connect").disabled=true;
+    readSerial();
+  } catch(e) {
+    console.error(e);
+    alert("Could not connect: "+e.message);
+  }
+}
+async function readSerial() {
+  if (readLoopRunning) return;
+  readLoopRunning=true;
+  let buffer="";
+  try {
+    while (isConnected && reader) {
+      const {value,done}=await reader.read();
+      if(done) break;
+      buffer += value;
+      let lines=buffer.split(/\r?\n/);
+      buffer=lines.pop();
+      for(const line of lines) handleLine(line.trim());
+    }
+  } catch(e) {
+    console.error(e);
+    setStatus("Serial connection interrupted",false);
+  } finally { readLoopRunning=false; }
+}
+function handleLine(line) {
+  if(!line) return;
+  console.log("Arduino:",line);
+  if(line==="READY") {
+    pendingWeight=null;
+    $("liveWeight").innerHTML='— <small>grams</small>';
+    setStatus("Machine ready",true);
+    updateButtons();
+  } else if(line.startsWith("OBJECT,")) {
+    const w=Number(line.split(",")[1]);
+    if(Number.isFinite(w) && w>0) {
+      pendingWeight=w;
+      $("liveWeight").innerHTML=`${w.toFixed(1)} <small>grams</small>`;
+      setStatus("Plastic weighed — select grade",true);
+      updateButtons();
+    }
+  } else if(line.startsWith("RESULT,")) {
+    const parts=line.split(",");
+    setStatus(parts[1]==="ACCEPTED"?"Plastic accepted":"Plastic rejected",true);
+  } else if(line.startsWith("ERROR,")) {
+    setStatus(line.replace("ERROR,","Error: "),false);
+  } else if(line.startsWith("ECOMITRA,")) {
+    setStatus("EcoMitra online",true);
+  }
+}
+async function sendCommand(command) {
+  if(!writer) { alert("Connect Arduino first."); return false; }
+  await writer.write(command+"\n");
+  return true;
+}
+async function decide(accept) {
+  const grade=$("grade").value, participant=$("participant").value.trim();
+  if(pendingWeight===null || !grade || !participant) return;
+  if(accept && !ACCEPTED.has(grade)) return;
+  if(!accept && ACCEPTED.has(grade)) return;
+  const weight=pendingWeight, points=accept?pointsFor(weight):0;
+  const command=(accept?"ACCEPT,":"REJECT,")+grade;
+  try {
+    await sendCommand(command);
+    transactions.unshift({
+      id:Date.now(),time:new Date().toISOString(),participant,grade,
+      weight_g:Number(weight.toFixed(1)),result:accept?"ACCEPTED":"REJECTED",points
+    });
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(transactions));
+    pendingWeight=null;
+    $("grade").value="";
+    $("liveWeight").innerHTML='Processing… <small>grams</small>';
+    updateButtons();
+    render();
+  } catch(e) {
+    alert("Could not send decision to Arduino: "+e.message);
+  }
+}
+$("accept").addEventListener("click",()=>decide(true));
+$("reject").addEventListener("click",()=>decide(false));
+$("connect").addEventListener("click",connectArduino);
+
+function render() {
+  const accepted=transactions.filter(t=>t.result==="ACCEPTED");
+  const rejected=transactions.filter(t=>t.result==="REJECTED");
+  const kg=accepted.reduce((s,t)=>s+t.weight_g,0)/1000;
+  const pts=accepted.reduce((s,t)=>s+t.points,0);
+  $("totalWeight").textContent=kg.toFixed(3)+" kg";
+  $("totalPoints").textContent=pts.toLocaleString("en-IN");
+  $("acceptedCount").textContent=accepted.length;
+  $("rejectedCount").textContent=rejected.length;
+  $("transactions").innerHTML=transactions.length?transactions.slice(0,30).map(t=>
+    `<tr><td>${new Date(t.time).toLocaleString()}</td><td>${escapeHtml(t.participant)}</td><td>${escapeHtml(t.grade)}</td><td>${t.weight_g} g</td><td class="${t.result==="ACCEPTED"?"good":"bad"}">${t.result}</td><td>${t.points}</td></tr>`
+  ).join(""):'<tr><td colspan="6" class="sub">No transactions yet</td></tr>';
+  const board={};
+  for(const t of accepted){
+    board[t.participant] ||= {points:0,kg:0};
+    board[t.participant].points+=t.points;
+    board[t.participant].kg+=t.weight_g/1000;
+  }
+  const rows=Object.entries(board).sort((a,b)=>b[1].points-a[1].points);
+  $("leaderboard").innerHTML=rows.length?rows.map(([name,v],i)=>
+    `<tr><td>${i+1}</td><td>${escapeHtml(name)}</td><td>${v.points.toLocaleString("en-IN")}</td><td>${v.kg.toFixed(3)}</td></tr>`
+  ).join(""):'<tr><td colspan="4" class="sub">No participants yet</td></tr>';
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("export").addEventListener("click",()=>{
+  const cols=["time","participant","grade","weight_g","result","points"];
+  const csv=[cols.join(","),...transactions.map(t=>cols.map(k=>`"${String(t[k]??"").replace(/"/g,'""')}"`).join(","))].join("\r\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ecomitra_transactions.csv";a.click();URL.revokeObjectURL(a.href);
+});
+$("clear").addEventListener("click",()=>{
+  if(confirm("Delete all EcoMitra transaction records stored in this browser?")){
+    transactions=[];localStorage.removeItem(STORAGE_KEY);render();
+  }
+});
+if("serial" in navigator) navigator.serial.addEventListener("disconnect",()=>{isConnected=false;writer=null;reader=null;setStatus("Arduino disconnected",false);$("connect").disabled=false;$("connect").textContent="Connect Arduino";});
+render();updateButtons();
+</script>
+</body>
+</html>
